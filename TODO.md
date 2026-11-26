@@ -154,11 +154,11 @@
 
 **为什么这一条在家族层**：它不是 vs 自己的功能，而是**另外三个工具能被调用的前提** —— 四个工具之间
 目前唯一一处运行期接口。**契约仍是「来源 ≠ 依赖」**：vs 运行期不读任何别的仓库，别的仓库的路径写在
-`D:\DaShaoHuo\states\vsep-extras.json` 里，由起服务的人点名。
+`D:\DaShaoHuo\states\vos-extras.json` 里，由起服务的人点名。
 
-- [x] **`vsep ptc`（127.0.0.1:3250）**：一次请求带一段程序，程序调只读工具绑定，回一份结构化结果。
+- [x] **`vos ptc`（127.0.0.1:3250）**：一次请求带一段程序，程序调只读工具绑定，回一份结构化结果。
   与 MCP 面共用 `lib/tools.mjs` 的同一套实现，不是第二份。`POST /ptc/run` 要
-  `content-type: application/json` 加 `x-vsep-token`（默认 `~/.volcano-separator/ptc.token`），
+  `content-type: application/json` 加 `x-vos-token`（默认 `~/.volcano-separator/ptc.token`），
   `OPTIONS` 一律 405，任何响应都不带 `Access-Control-*`。
   **挡住外来网页的是那两条形状要求，token 只是第二把锁** —— 同用户的本机进程之间它挡不住什么，
   这一点写在 README 里，而不是含混过去。
@@ -179,7 +179,7 @@
   **一次请求 2402 ms，三条都答了。**
   - **第一个缺陷在插件自己身上**：`nanodesu` 拒绝非归档时把理由放在 stderr，而第一版只带 `text`，
     于是结果读成「`ok: false`，别的什么也没有」—— 一个静默失败。
-  - **第二个缺陷在 `vsep-extras.json` 里**：`nanodesu` 根本没有 `--json` 这个选项，而三条 nanodesu
+  - **第二个缺陷在 `vos-extras.json` 里**：`nanodesu` 根本没有 `--json` 这个选项，而三条 nanodesu
     绑定都传了它，于是**每一个都只会回一句 argparse 的 usage 错误**。`--plain` 是全局选项，必须写在
     子命令之前。**这些绑定从写下来那天起就没成功过一次，因为从来没有东西调用它们。**
     修好之后它给出的才是自己的判断：`not a PyInstaller archive (no MEI cookie found)`。
