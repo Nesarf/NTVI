@@ -156,7 +156,7 @@
 目前唯一一处运行期接口。**契约仍是「来源 ≠ 依赖」**：vs 运行期不读任何别的仓库，别的仓库的路径写在
 `D:\DaShaoHuo\states\vos-extras.json` 里，由起服务的人点名。
 
-- [x] **`vos ptc`（127.0.0.1:3250）**：一次请求带一段程序，程序调只读工具绑定，回一份结构化结果。
+- [x] **`vos web`（127.0.0.1:3250）**：一次请求带一段程序，程序调只读工具绑定，回一份结构化结果。
   与 MCP 面共用 `lib/tools.mjs` 的同一套实现，不是第二份。`POST /ptc/run` 要
   `content-type: application/json` 加 `x-vos-token`（默认 `~/.volcano-separator/ptc.token`），
   `OPTIONS` 一律 405，任何响应都不带 `Access-Control-*`。
@@ -185,6 +185,34 @@
     修好之后它给出的才是自己的判断：`not a PyInstaller archive (no MEI cookie found)`。
   - 这条单独记：**「接线对」和「用得上」是两件事。** 一个从来没有被调用过的绑定，它的对错没有
     任何人知道 —— 而这正是「活性平台」要解决的问题本身。
+- [x] **`vos web` 取代 `vos ptc`，而且它会对话。** `ptc` 是模块的词（programmatic tool calling），
+  `web` 是人会去找的那个词；HTTP 路径仍是 `/ptc/*` —— 那是跟页面和脚本的契约，为了改一个词去破别人的
+  调用不划算。`POST /ptc/chat` 跑一个真正的工具循环：模型拿到的是**这个服务暴露的那些绑定**，
+  不是第二份清单，所以哪个开关没开，它就是模型看不见的工具。
+  一次「3250 端口是谁在听」用两轮、3.9 秒，调了 `volcano_entity` 并答出 pid。
+  三个上限：六轮、每轮四个调用、两分钟；结果超 4000 字会截断，**并在模型读到的那段文字里说明被截了**。
+- [x] **agent 在说话之前就知道这台机器是什么。** brief 全部从运行中的服务读：这个面在哪个端口、
+  daemon 与宿主默认落在哪、`volcano_activity` 记「发生过什么」而 `volcano_ps` 只对「此刻」为真、
+  哪个计划任务会在宿主停掉之后把链重新拉起来、它实际能调哪些工具。**后半段更要紧** —— 写操作面的规矩：
+  停之前先说，停了必须在同一段对话里用 handle 还回去，探状态用 `volcano_quiesce_status`
+  而不是拿 `quiesce` 去试。验证过：问「心跳什么状态、停掉之后必须做什么」，它调的是只读那个，
+  答案里带着必须还回去这件事。**给它工具却不给规矩，它会去按 `quiesce`，因为那个名字听起来像问题。**
+- [x] **`vos llm`：密钥用 DPAPI 保护，端点是值而不是常量。** `status` / `set-key` / `forget` / `ask`，
+  `vos_ask` 绑定挂在 `--allow-llm` 后面，与 `--allow-quiesce` 分开 —— 改这台机器和花钱、把问题发出去
+  是两件事。端点与模型可配，因为仓库自己的 TODO 从 2026-10-06 就写着它不能只为某一个 LLM 存在。
+  失败分类：`no-key` / `network` / `timeout` / `http` / `bad-response` / `empty-prompt` / `prompt-too-long`。
+- [x] **`vos web timed`：每次启动一份带时间戳的日志。** 名字与 `dsh-web-timed.ps1` 同一套
+  （`vos-web-<yyyyMMdd-HHmmss>.log`），两种日志在一个目录里能一起排。
+  **第一版把这个词读错了** —— 当成「限时运行」，加了 `--minutes` 和定时器，而正确读法就写在那个脚本的
+  synopsis 第一行。目录默认 `~/.volcano-separator/logs`，**不是临时目录**，因为 timed 的意义就是日志要
+  活过那次最终会清空 TEMP 的清理；`--log-dir` 指到 `D:\DaShaoHuo\logs` 就能与 dsh 的放一处。
+  同批顺带：端口被占时报出占用者，`--json` 不再混进进度行，启动失败不再以 0 退出，
+  socket 绑上之后会真的问自己一句「你应答吗」。
+- [x] **对话里的工具调用有可查的轨迹。** 追加到 `~/.volcano-separator/chat-tools.ndjson`：工具、参数
+  （`vos_ask` 的 prompt 只记长度）、结果大小、第几轮、是否被拒。存在的理由很具体 —— 心跳被停掉之后，
+  「谁停的」这个问题在浏览器的存储里和服务端那行计数里都问不到答案。超过 2 MB 在启动时轮转一次。
+  **它本身还没有断言**，这条记在 vs 自己的 TODO 里。
+
 - [ ] **页面的样子从未被眼睛验证过。** 这台机器的 headless Chrome 不出任何东西
       （`--dump-dom` 0 字节、`--screenshot` 不写文件，两种 headless 模式与干净 profile 都试过）。
       现在有结构断言、有「页面脚本能被解析」、有「配色取自 `bin/panel.json` 的九色」，
